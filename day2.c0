@@ -1,0 +1,102 @@
+int print_number(int number) {
+    int digits = alloc(32);
+
+    int position = 31;
+    store8(digits + position, 0);
+
+    if (number == 0) {
+        position = position - 1;
+        store8(digits + position, '0');
+    }
+
+    while (number > 0) {
+        position = position - 1;
+        store8(digits + position, '0' + number % 10);
+        number = number / 10;
+    }
+
+    print(digits + position);
+    print("\n");
+    return 0;
+}
+
+int color_index(int character) {
+    if (character == 'r') { return 0; }
+    if (character == 'o') { return 1; }
+    if (character == 'y') { return 2; }
+    if (character == 'g') { return 3; }
+    if (character == 'b') { return 4; }
+    if (character == 'v') { return 5; }
+    return -1;
+}
+
+int main() {
+    int input_file = open_read("/home/tavro/Desktop/aoc/day2/input.txt");
+    if (input_file < 0) {
+        print("cannot open input\n");
+        return 1;
+    }
+    int buffer_size = 1 << 20;
+    int input = alloc(buffer_size);
+    int input_length = read(input_file, input, buffer_size);
+    close(input_file);
+
+    int position = 0;
+    int total = 0;
+    int offset = 0;
+    while (offset < input_length) {
+        int target = color_index(load8(input + offset));
+        if (target >= 0) {
+            int distance = (target - position + 6) % 6;
+            if (distance == 0) {
+                distance = 6;
+            }
+            total = total + distance;
+            position = target;
+        }
+        offset = offset + 1;
+    }
+
+    print("part one ");
+    print_number(total);
+
+    int counts = alloc(6 * 8);
+    int color = 0;
+    while (color < 6) {
+        store64(counts + color * 8, 0);
+        color = color + 1;
+    }
+    int remaining = 0;
+    offset = 0;
+    while (offset < input_length) {
+        int index = color_index(load8(input + offset));
+        if (index >= 0) {
+            store64(counts + index * 8, load64(counts + index * 8) + 1);
+            remaining = remaining + 1;
+        }
+        offset = offset + 1;
+    }
+
+    position = 0;
+    total = 0;
+    while (remaining > 0) {
+        int distance = 6;
+        int found = 0;
+        while (found == 0) {
+            int target = (position + distance) % 6;
+            if (load64(counts + target * 8) > 0) {
+                store64(counts + target * 8, load64(counts + target * 8) - 1);
+                total = total + distance;
+                position = target;
+                found = 1;
+            } else {
+                distance = distance - 1;
+            }
+        }
+        remaining = remaining - 1;
+    }
+
+    print("part two ");
+    print_number(total);
+    return 0;
+}
