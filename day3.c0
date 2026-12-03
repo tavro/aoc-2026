@@ -1,0 +1,108 @@
+int print_number(int number) {
+    int digits = alloc(32);
+    int position = 31;
+    store8(digits + position, 0);
+    if (number == 0) {
+        position = position - 1;
+        store8(digits + position, '0');
+    }
+    while (number > 0) {
+        position = position - 1;
+        store8(digits + position, '0' + number % 10);
+        number = number / 10;
+    }
+    print(digits + position);
+    print("\n");
+    return 0;
+}
+
+int main() {
+    int input_file = open_read("/home/tavro/Desktop/aoc/day3/input.txt");
+    if (input_file < 0) {
+        print("cannot open input\n");
+        return 1;
+    }
+    int buffer_size = 1 << 20;
+    int input = alloc(buffer_size);
+    int input_length = read(input_file, input, buffer_size);
+    close(input_file);
+
+    int width = 0;
+    while (width < input_length && load8(input + width) != '\n') {
+        width = width + 1;
+    }
+    int stride = width + 1;
+    int height = (input_length + 1) / stride;
+
+    int total = 0;
+    int row = 0;
+    while (row < height) {
+        int column = 0;
+        while (column < width) {
+            if (load8(input + row * stride + column) == '#') {
+                int size = 1;
+                while (row + size < height && column + size < width) {
+                    if (load8(input + row * stride + column + size) == '#') {
+                        if (load8(input + (row + size) * stride + column) == '#') {
+                            if (load8(input + (row + size) * stride + column + size) == '#') {
+                                total = total + 1;
+                            }
+                        }
+                    }
+                    size = size + 1;
+                }
+            }
+            column = column + 1;
+        }
+        row = row + 1;
+    }
+
+    print("part one ");
+    print_number(total);
+    int trees = alloc(width * height * 16);
+    int tree_count = 0;
+    row = 0;
+    while (row < height) {
+        int column = 0;
+        while (column < width) {
+            if (load8(input + row * stride + column) == '#') {
+                store64(trees + tree_count * 16, column);
+                store64(trees + tree_count * 16 + 8, row);
+                tree_count = tree_count + 1;
+            }
+            column = column + 1;
+        }
+        row = row + 1;
+    }
+
+    int rotated = 0;
+    int first = 0;
+    while (first < tree_count) {
+        int x = load64(trees + first * 16);
+        int y = load64(trees + first * 16 + 8);
+        int second = 0;
+        while (second < tree_count) {
+            int a = load64(trees + second * 16) - x;
+            int b = load64(trees + second * 16 + 8) - y;
+            if (a > 0 && b >= 0) {
+                int x3 = x - b;
+                int y3 = y + a;
+                int x4 = x3 + a;
+                int y4 = y3 + b;
+                if (x3 >= 0 && y3 < height && x4 < width && y4 < height) {
+                    if (load8(input + y3 * stride + x3) == '#') {
+                        if (load8(input + y4 * stride + x4) == '#') {
+                            rotated = rotated + 1;
+                        }
+                    }
+                }
+            }
+            second = second + 1;
+        }
+        first = first + 1;
+    }
+
+    print("part two ");
+    print_number(rotated);
+    return 0;
+}
