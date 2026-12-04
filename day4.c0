@@ -1,0 +1,116 @@
+int minimum_instructions(int barcode, int length) {
+    int period = 1;
+    while (period < length) {
+        int residue = 0;
+        int valid = 1;
+        while (residue < period && valid) {
+            int color = '?';
+            int position = residue;
+            while (position < length && valid) {
+                int current = load8(barcode + position);
+                if (current != '?') {
+                    if (color != '?' && color != current) {
+                        valid = 0;
+                    }
+                    color = current;
+                }
+                position = position + period;
+            }
+            residue = residue + 1;
+        }
+        if (valid) {
+            return period;
+        }
+        period = period + 1;
+    }
+    return length;
+}
+
+int print_number(int number) {
+    int digits = alloc(32);
+    int position = 31;
+    store8(digits + position, 0);
+    store8(digits + position - 1, '0');
+    if (number == 0) {
+        position = position - 1;
+    }
+    while (number > 0) {
+        position = position - 1;
+        store8(digits + position, '0' + number % 10);
+        number = number / 10;
+    }
+    print(digits + position);
+    print("\n");
+    return 0;
+}
+
+int main() {
+    int input_file = 0;
+    if (argc() > 1) {
+        input_file = open_read(argv(1));
+        if (input_file < 0) {
+            print("cannot open input\n");
+            return 1;
+        }
+    }
+
+    int capacity = 4096;
+    int input = alloc(capacity);
+    int length = 0;
+    int count = read(input_file, input, capacity);
+    while (count > 0) {
+        length = length + count;
+        if (length == capacity) {
+            capacity = capacity * 2;
+            int larger = alloc(capacity);
+            int i = 0;
+            while (i < length) {
+                store8(larger + i, load8(input + i));
+                i = i + 1;
+            }
+            input = larger;
+        }
+        count = read(input_file, input + length, capacity - length);
+    }
+    if (input_file != 0) {
+        close(input_file);
+    }
+    if (count < 0) {
+        print("cannot read input\n");
+        return 1;
+    }
+
+    int total = 0;
+    int start = 0;
+    int end = 0;
+    while (end <= length) {
+        if (end == length || load8(input + end) == '\n') {
+            int barcode_length = end - start;
+            if (barcode_length > 0 && load8(input + end - 1) == 13) {
+                barcode_length = barcode_length - 1;
+            }
+            if (barcode_length > 0) {
+                total = total + minimum_instructions(input + start, barcode_length);
+            }
+            start = end + 1;
+        }
+        end = end + 1;
+    }
+    print("part one ");
+    print_number(total);
+
+    int barcode_length = 0;
+    int position = 0;
+    while (position < length) {
+        int color = load8(input + position);
+        if (color != '\n' && color != 13) {
+            store8(input + barcode_length, color);
+            barcode_length = barcode_length + 1;
+        }
+        position = position + 1;
+    }
+
+    print("part two ");
+    print_number(minimum_instructions(input, barcode_length));
+    return 0;
+}
